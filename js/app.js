@@ -1,890 +1,508 @@
 /**
- * SPARTA FITNESS URALSK — INTERACTIVE LOGIC & APP ENGINE
+ * SPARTA FITNESS URALSK — INTERACTIVE ENGINE
  */
 
 document.addEventListener('DOMContentLoaded', () => {
 
-  // --- 1. Header Scroll Shadow, Reading Progress & Scroll-Spy Active Link ---
+  /* ------------------------------------------------------------------------
+     1. Sticky Header Light Flip (Terrasport Signature) & Scroll-Spy
+     ------------------------------------------------------------------------ */
   const header = document.getElementById('siteHeader');
-  const readingProgress = document.getElementById('readingProgress');
-  const sections = document.querySelectorAll('main section[id]');
-  const navLinks = document.querySelectorAll('.nav-menu a.nav-link');
-  const appTabItems = document.querySelectorAll('#mobileAppTabbar .app-tab-item[data-tab-target]');
+  const heroImg = document.getElementById('heroParallaxImg');
+  const navLinks = document.querySelectorAll('.header-nav .nav-item');
+  const spySections = document.querySelectorAll('main section[id]');
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const tabSectionMap = {
-    'hero': 'hero',
-    'why-quit': 'hero',
-    'advantages': 'hero',
-    'formula': 'hero',
-    'branches': 'studio-layout',
-    'studio-layout': 'studio-layout',
-    'programs': 'studio-layout',
-    'trainers': 'studio-layout',
-    'pricing': 'pricing',
-    'results': 'pricing',
-    'schedule': 'schedule',
-    'reviews': 'schedule',
-    'gallery': 'schedule',
-    'videoSection': 'schedule',
-    'faq': 'schedule',
-    'contacts': 'schedule',
-    'final-cta': 'schedule'
-  };
-
-  function handleScroll() {
-    if (window.scrollY > 40) {
-      header.classList.add('scrolled');
-    } else {
-      header.classList.remove('scrolled');
+  function onScroll() {
+    const y = window.scrollY;
+    if (header) {
+      header.classList.toggle('is-light', y > 64);
     }
 
-    if (readingProgress) {
-      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      const pct = docHeight > 0 ? Math.min(100, Math.max(0, (window.scrollY / docHeight) * 100)) : 0;
-      readingProgress.style.width = `${pct}%`;
+    // Subtle hero photo parallax (within hero viewport)
+    if (heroImg && !prefersReducedMotion && y < window.innerHeight * 1.2) {
+      heroImg.style.transform = `translate3d(0, ${Math.round(y * 0.14)}px, 0)`;
     }
 
-    // Scroll-spy for top-level navigation links
-    let currentSectionId = 'hero';
-    const scrollPos = window.scrollY + 180;
-    sections.forEach(sec => {
-      if (scrollPos >= sec.offsetTop && scrollPos < sec.offsetTop + sec.offsetHeight) {
-        currentSectionId = sec.getAttribute('id');
+    // Scroll-spy for top navigation
+    let activeId = '';
+    const offset = y + 140;
+    spySections.forEach(sec => {
+      if (offset >= sec.offsetTop && offset < sec.offsetTop + sec.offsetHeight) {
+        activeId = sec.id;
       }
     });
-
     navLinks.forEach(link => {
-      const href = link.getAttribute('href');
-      if (href && href === `#${currentSectionId}`) {
-        link.classList.add('active');
-      } else {
-        link.classList.remove('active');
-      }
-    });
-
-    // Update Mobile Web App Bottom Tab Bar active state
-    const activeAppTab = tabSectionMap[currentSectionId] || 'hero';
-    appTabItems.forEach(tab => {
-      tab.classList.toggle('active', tab.getAttribute('data-tab-target') === activeAppTab);
+      link.classList.toggle('active', link.getAttribute('href') === `#${activeId}`);
     });
   }
 
-  window.addEventListener('scroll', handleScroll, { passive: true });
-  handleScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
 
-  // --- 2. Live Club Status & Real-Time Gym Occupancy (Uralsk UTC+5) ---
-  function updateLiveOccupancy() {
-    const statusDot = document.getElementById('liveStatusDot');
-    const statusText = document.getElementById('liveStatusText');
-    const occSevBar = document.getElementById('occSevBar');
-    const occSevText = document.getElementById('occSevText');
-    const occKurmBar = document.getElementById('occKurmBar');
-    const occKurmText = document.getElementById('occKurmText');
-
-    if (!statusText) return;
-
-    // Calculate current Uralsk time (UTC+5)
-    const now = new Date();
-    const utcMs = now.getTime() + (now.getTimezoneOffset() * 60000);
-    const uralskDate = new Date(utcMs + (5 * 3600000));
-    const day = uralskDate.getDay(); // 0 = Sun, 1..5 = Mon..Fri, 6 = Sat
-    const hour = uralskDate.getHours();
-    const mins = uralskDate.getMinutes();
-    const timeFloat = hour + mins / 60;
-
-    let openHour = 7;
-    let closeHour = 22;
-    if (day === 6) { openHour = 8; closeHour = 22; }
-    if (day === 0) { openHour = 9; closeHour = 21; }
-
-    const isOpen = timeFloat >= openHour && timeFloat < closeHour;
-
-    let sevLoad = 32;
-    let kurmLoad = 36;
-
-    if (!isOpen) {
-      statusDot.classList.add('closed');
-      const nextOpen = (day === 5 && timeFloat >= closeHour) ? '08:00' : ((day === 6 && timeFloat >= closeHour) ? '09:00' : '07:00');
-      statusText.innerHTML = `Сейчас клубы отдыхают • <span>Откроемся в ${nextOpen} (онлайн-запись 24/7)</span>`;
-      sevLoad = 12;
-      kurmLoad = 15;
-    } else {
-      statusDot.classList.remove('closed');
-      if (hour >= 7 && hour < 11) {
-        sevLoad = 28; kurmLoad = 24;
-      } else if (hour >= 11 && hour < 16) {
-        sevLoad = 36; kurmLoad = 34;
-      } else if (hour >= 16 && hour < 18) {
-        sevLoad = 48; kurmLoad = 52;
-      } else if (hour >= 18 && hour < 20) {
-        sevLoad = 64; kurmLoad = 68;
-      } else {
-        sevLoad = 34; kurmLoad = 38;
-      }
-      statusText.innerHTML = `Клубы открыты сейчас • <span>Комфортное время для тренировки</span>`;
-    }
-
-    if (occSevBar) occSevBar.style.width = `${sevLoad}%`;
-    if (occSevText) occSevText.textContent = isOpen ? `${sevLoad}% свободно` : 'Отдых';
-    if (occKurmBar) occKurmBar.style.width = `${kurmLoad}%`;
-    if (occKurmText) occKurmText.textContent = isOpen ? `${kurmLoad}% свободно` : 'Отдых';
-  }
-
-  updateLiveOccupancy();
-
-  // --- 3. Mobile Menu & Dropdown Toggle ---
-  const mobileToggle = document.getElementById('mobileToggle');
-  const navMenu = document.getElementById('navMenu');
-  const navDropdown = document.getElementById('navDropdown');
-  const dropdownToggleBtn = document.getElementById('dropdownToggleBtn');
-
-  function closeMobileMenu() {
-    if (!mobileToggle || !navMenu) return;
-    mobileToggle.classList.remove('active');
-    navMenu.classList.remove('open');
-    document.body.style.overflow = '';
-    if (navDropdown) navDropdown.classList.remove('active');
-    if (dropdownToggleBtn) dropdownToggleBtn.setAttribute('aria-expanded', 'false');
-  }
-
-  if (mobileToggle && navMenu) {
-    mobileToggle.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const willOpen = !navMenu.classList.contains('open');
-      mobileToggle.classList.toggle('active', willOpen);
-      navMenu.classList.toggle('open', willOpen);
-      document.body.style.overflow = willOpen ? 'hidden' : '';
-    });
-
-    // Close mobile menu on actual link click or drawer CTA button click
-    navMenu.querySelectorAll('a.nav-link, a.dropdown-item, .mobile-drawer-cta button').forEach(el => {
-      el.addEventListener('click', () => {
-        closeMobileMenu();
-      });
-    });
-
-    // Close mobile menu when clicking outside drawer on mobile
-    document.addEventListener('click', (e) => {
-      if (navMenu.classList.contains('open') && !navMenu.contains(e.target) && !mobileToggle.contains(e.target)) {
-        closeMobileMenu();
-      }
-    });
-
-    window.addEventListener('resize', () => {
-      if (window.innerWidth > 1140 && navMenu.classList.contains('open')) {
-        closeMobileMenu();
-      }
-    });
-  }
-
-  // Dropdown toggle on click/touch
-  if (navDropdown && dropdownToggleBtn) {
-    dropdownToggleBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      navDropdown.classList.toggle('active');
-      const isExpanded = navDropdown.classList.contains('active');
-      dropdownToggleBtn.setAttribute('aria-expanded', isExpanded);
-    });
-
-    document.addEventListener('click', (e) => {
-      if (!navDropdown.contains(e.target)) {
-        navDropdown.classList.remove('active');
-        dropdownToggleBtn.setAttribute('aria-expanded', 'false');
-      }
-    });
-  }
-
-  // --- 4. Branch Switcher Tabs ---
-  const branchTabs = document.querySelectorAll('.branch-tab-btn');
-  const branchContents = document.querySelectorAll('.branch-content');
-
-  branchTabs.forEach(btn => {
-    btn.addEventListener('click', () => {
-      const target = btn.getAttribute('data-branch');
-
-      branchTabs.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-
-      branchContents.forEach(content => {
-        content.classList.remove('active');
-        if (content.id === `content-${target}`) {
-          content.classList.add('active');
+  /* ------------------------------------------------------------------------
+     2. Scroll Reveal (IntersectionObserver)
+     ------------------------------------------------------------------------ */
+  const revealEls = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window && !prefersReducedMotion) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          io.unobserve(entry.target);
         }
       });
-    });
-  });
+    }, { threshold: 0.02, rootMargin: '0px 0px 80px 0px' });
 
-  // --- 5. Programs Category Filter ---
-  const filterBtns = document.querySelectorAll('.filter-btn');
-  const programCards = document.querySelectorAll('.program-card');
-
-  filterBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      const filter = btn.getAttribute('data-filter');
-
-      filterBtns.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-
-      programCards.forEach(card => {
-        const cat = card.getAttribute('data-category');
-        if (filter === 'all' || cat === filter) {
-          card.style.display = 'flex';
-        } else {
-          card.style.display = 'none';
-        }
-      });
-    });
-  });
-
-  // --- 6. Lightbox Modal ---
-  const lightboxModal = document.getElementById('lightboxModal');
-  const lightboxImg = document.getElementById('lightboxImg');
-  const closeLightboxBtn = document.getElementById('closeLightboxBtn');
-  const galleryItems = document.querySelectorAll('.gallery-item');
-
-  galleryItems.forEach(item => {
-    item.addEventListener('click', () => {
-      const fullSrc = item.getAttribute('data-full');
-      if (fullSrc && lightboxImg) {
-        lightboxImg.src = fullSrc;
-        lightboxModal.classList.add('active');
-      }
-    });
-  });
-
-  if (closeLightboxBtn) {
-    closeLightboxBtn.addEventListener('click', () => {
-      lightboxModal.classList.remove('active');
-    });
+    revealEls.forEach(el => io.observe(el));
+  } else {
+    revealEls.forEach(el => el.classList.add('is-visible'));
   }
 
-  if (lightboxModal) {
-    lightboxModal.addEventListener('click', (e) => {
-      if (e.target === lightboxModal) {
-        lightboxModal.classList.remove('active');
-      }
-    });
+  function setScrollLock(locked) {
+    document.documentElement.classList.toggle('no-scroll', locked);
+    document.body.classList.toggle('no-scroll', locked);
   }
 
-  // --- 7. Lead Capture Booking Modal & Phone Mask ---
-  const leadModal = document.getElementById('leadModal');
-  const closeModalBtn = document.getElementById('closeModalBtn');
-  const openModalBtn = document.getElementById('openModalBtn');
-  const heroCtaBtn = document.getElementById('heroCtaBtn');
-  const leadForm = document.getElementById('leadForm');
-  const planInput = document.getElementById('planSelect');
-  const branchSelect = document.getElementById('branchSelect');
-  const phoneInput = document.getElementById('userPhone');
+  /* ------------------------------------------------------------------------
+     3. Full-Screen Mega-Menu Drawer
+     ------------------------------------------------------------------------ */
+  const megaMenu = document.getElementById('megaMenu');
+  const menuOpenBtn = document.getElementById('menuOpenBtn');
+  const menuCloseBtn = document.getElementById('menuCloseBtn');
 
-  window.openLeadModal = function(planName = 'Пробная тренировка', preferredBranch = '') {
-    if (planInput) planInput.value = planName;
-    if (preferredBranch && branchSelect) {
-      branchSelect.value = preferredBranch;
-    }
-    if (leadModal) leadModal.classList.add('active');
-  };
+  function setMenuOpen(isOpen) {
+    if (!megaMenu) return;
+    megaMenu.classList.toggle('open', isOpen);
+    megaMenu.setAttribute('aria-hidden', String(!isOpen));
+    if (menuOpenBtn) menuOpenBtn.setAttribute('aria-expanded', String(isOpen));
+    setScrollLock(isOpen);
+  }
 
-  if (openModalBtn) openModalBtn.addEventListener('click', () => openLeadModal('Пробная тренировка'));
-  if (heroCtaBtn) heroCtaBtn.addEventListener('click', () => openLeadModal('Пробная тренировка'));
-
-  // Delegate all .open-modal-btn buttons (trials, pricing cards, isometric preview, final CTA)
-  document.addEventListener('click', (e) => {
-    const trigger = e.target.closest('.open-modal-btn');
-    if (trigger) {
-      e.preventDefault();
-      const planName = trigger.getAttribute('data-plan') || 'Пробная тренировка';
-      const prefBranch = trigger.getAttribute('data-branch') || '';
-      openLeadModal(planName, prefBranch);
-    }
+  if (menuOpenBtn) menuOpenBtn.addEventListener('click', () => setMenuOpen(true));
+  if (menuCloseBtn) menuCloseBtn.addEventListener('click', () => setMenuOpen(false));
+  document.querySelectorAll('[data-close-menu]').forEach(el => {
+    el.addEventListener('click', () => setMenuOpen(false));
   });
 
-  if (closeModalBtn) {
-    closeModalBtn.addEventListener('click', () => {
-      leadModal.classList.remove('active');
-    });
-  }
-
-  if (leadModal) {
-    leadModal.addEventListener('click', (e) => {
-      if (e.target === leadModal) {
-        leadModal.classList.remove('active');
-      }
-    });
-  }
-
-  // Kazakhstan Phone Input Mask (+7 (7XX) XXX-XX-XX)
-  if (phoneInput) {
-    phoneInput.addEventListener('input', (e) => {
+  /* ------------------------------------------------------------------------
+     4. Kazakhstan Phone Input Mask (+7 (7XX) XXX-XX-XX)
+     ------------------------------------------------------------------------ */
+  document.querySelectorAll('.phone-mask').forEach(input => {
+    input.addEventListener('input', (e) => {
       let digits = e.target.value.replace(/\D/g, '');
       if (!digits) {
         e.target.value = '';
         return;
       }
-      if (digits[0] === '8' || digits[0] === '7') {
-        digits = '7' + digits.substring(1);
-      } else {
-        digits = '7' + digits;
-      }
-      digits = digits.substring(0, 11);
+      digits = (digits[0] === '8' || digits[0] === '7') ? '7' + digits.slice(1) : '7' + digits;
+      digits = digits.slice(0, 11);
 
-      let formatted = '+7';
-      if (digits.length > 1) formatted += ' (' + digits.substring(1, 4);
-      if (digits.length >= 5) formatted += ') ' + digits.substring(4, 7);
-      if (digits.length >= 8) formatted += '-' + digits.substring(7, 9);
-      if (digits.length >= 10) formatted += '-' + digits.substring(9, 11);
-      e.target.value = formatted;
+      let out = '+7';
+      if (digits.length > 1) out += ' (' + digits.slice(1, 4);
+      if (digits.length >= 5) out += ') ' + digits.slice(4, 7);
+      if (digits.length >= 8) out += '-' + digits.slice(7, 9);
+      if (digits.length >= 10) out += '-' + digits.slice(9, 11);
+      e.target.value = out;
+      e.target.classList.remove('is-invalid');
+    });
+  });
+
+  function sendToWhatsApp({ name, phone, branch, plan }) {
+    const targetPhone = branch === 'Курмангазы' ? '77089301878' : '77078545495';
+    const branchAddress = branch === 'Курмангазы'
+      ? 'ул. Курмангазы, 112/1'
+      : 'мкр. Северо-Восток 2, 47/3';
+    const text = `Здравствуйте! Меня зовут ${name}. Хочу записаться в Sparta Fitness.\nФилиал: ${branch} (${branchAddress})\nПрограмма: ${plan}\nТелефон: ${phone}`;
+    window.open(`https://wa.me/${targetPhone}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+  }
+
+  /* ------------------------------------------------------------------------
+     5. Inline Guest Visit Form (#inlineTrialForm)
+     ------------------------------------------------------------------------ */
+  const inlineForm = document.getElementById('inlineTrialForm');
+  if (inlineForm) {
+    inlineForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nameEl = document.getElementById('inlineName');
+      const phoneEl = document.getElementById('inlinePhone');
+      const branchEl = document.getElementById('inlineBranch');
+
+      const name = nameEl.value.trim();
+      const phone = phoneEl.value.trim();
+      let valid = true;
+
+      if (!name) {
+        nameEl.classList.add('is-invalid');
+        valid = false;
+      } else {
+        nameEl.classList.remove('is-invalid');
+      }
+
+      if (phone.replace(/\D/g, '').length < 11) {
+        phoneEl.classList.add('is-invalid');
+        valid = false;
+      } else {
+        phoneEl.classList.remove('is-invalid');
+      }
+
+      if (!valid) return;
+
+      sendToWhatsApp({
+        name,
+        phone,
+        branch: branchEl ? branchEl.value : 'Северо-Восток',
+        plan: 'Гостевой визит (2 000 ₸)'
+      });
+      inlineForm.reset();
     });
   }
 
-  // Handle Form Submission -> WhatsApp Direct Connect
+  /* ------------------------------------------------------------------------
+     6. Booking Modal (#leadModal)
+     ------------------------------------------------------------------------ */
+  const leadModal = document.getElementById('leadModal');
+  const leadForm = document.getElementById('leadForm');
+  const modalPlan = document.getElementById('modalPlan');
+  const modalBranch = document.getElementById('modalBranch');
+  const modalName = document.getElementById('modalName');
+
+  function openLeadModal(plan = 'Пробная тренировка', branch = '') {
+    if (!leadModal) return;
+    if (modalPlan) modalPlan.value = plan;
+    if (branch && modalBranch) modalBranch.value = branch;
+    leadModal.classList.add('open');
+    leadModal.setAttribute('aria-hidden', 'false');
+    setScrollLock(true);
+    setTimeout(() => modalName && modalName.focus(), 120);
+  }
+
+  function closeLeadModal() {
+    if (!leadModal) return;
+    leadModal.classList.remove('open');
+    leadModal.setAttribute('aria-hidden', 'true');
+    setScrollLock(false);
+  }
+
+  document.addEventListener('click', (e) => {
+    const trigger = e.target.closest('[data-open-modal]');
+    if (trigger) {
+      e.preventDefault();
+      openLeadModal(
+        trigger.getAttribute('data-open-modal') || 'Пробная тренировка',
+        trigger.getAttribute('data-branch') || ''
+      );
+    }
+    if (e.target.closest('[data-close-modal]')) {
+      closeLeadModal();
+    }
+  });
+
   if (leadForm) {
     leadForm.addEventListener('submit', (e) => {
       e.preventDefault();
-      const name = document.getElementById('userName').value.trim();
-      const phone = document.getElementById('userPhone').value.trim();
-      const branch = branchSelect ? branchSelect.value : 'Северо-Восток';
-      const plan = planInput ? planInput.value : 'Абонемент';
-
-      // Pick branch WhatsApp number
-      const targetPhone = (branch === 'Курмангазы') ? '77089301878' : '77078545495';
-      
-      const messageText = `Здравствуйте! Меня зовут ${name}. Хочу записаться в Sparta Fitness.\n📍 Филиал: ${branch}\n📋 Программа: ${plan}\n📞 Мой номер: ${phone}`;
-      const waUrl = `https://wa.me/${targetPhone}?text=${encodeURIComponent(messageText)}`;
-
-      leadModal.classList.remove('active');
-      window.open(waUrl, '_blank');
+      const name = modalName.value.trim();
+      const phoneEl = document.getElementById('modalPhone');
+      const phone = phoneEl.value.trim();
+      if (!name || phone.replace(/\D/g, '').length < 11) {
+        if (!name) modalName.classList.add('is-invalid');
+        if (phone.replace(/\D/g, '').length < 11) phoneEl.classList.add('is-invalid');
+        return;
+      }
+      sendToWhatsApp({
+        name,
+        phone,
+        branch: modalBranch ? modalBranch.value : 'Северо-Восток',
+        plan: modalPlan ? modalPlan.value : 'Пробная тренировка'
+      });
+      closeLeadModal();
       leadForm.reset();
     });
   }
 
-  // --- 8. Interactive Membership Calculator (with Kaspi 0-0-12) ---
-  const calcState = {
-    branch: 'sev-vostok',
-    time: 'full',
-    period: 12
-  };
+  /* ------------------------------------------------------------------------
+     7. Programs Filter & Trainers Branch Filter
+     ------------------------------------------------------------------------ */
+  const progFilterBtns = document.querySelectorAll('[data-filter]');
+  const progCards = document.querySelectorAll('.prog-card');
 
-  const basePrices = {
-    1: 15000,
-    3: 38000,
-    6: 68000,
-    12: 120000
-  };
+  progFilterBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const cat = btn.getAttribute('data-filter');
+      progFilterBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      progCards.forEach(card => {
+        const match = cat === 'all' || card.getAttribute('data-cat') === cat;
+        card.classList.toggle('is-hidden', !match);
+      });
+    });
+  });
 
-  function updateCalculator() {
+  const trainerFilterBtns = document.querySelectorAll('[data-trainer-filter]');
+  const trainerCards = document.querySelectorAll('.trainer-card');
+
+  trainerFilterBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const branch = btn.getAttribute('data-trainer-filter');
+      trainerFilterBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      trainerCards.forEach(card => {
+        const match = branch === 'all' || card.getAttribute('data-trainer-branch') === branch;
+        card.classList.toggle('is-hidden', !match);
+      });
+    });
+  });
+
+  /* ------------------------------------------------------------------------
+     8. Membership Category Switcher & Interactive Kaspi Calculator
+     ------------------------------------------------------------------------ */
+  const tierBtns = document.querySelectorAll('[data-tier]');
+  const tierGrids = document.querySelectorAll('.mcard-grid');
+
+  tierBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = btn.getAttribute('data-tier');
+      tierBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      tierGrids.forEach(g => g.classList.toggle('active', g.id === `tier-${target}`));
+    });
+  });
+
+  const calcState = { branch: 'sev-vostok', time: 'full', period: 12 };
+  const basePrices = { 1: 15000, 3: 38000, 6: 68000, 12: 120000 };
+
+  function updateCalc() {
     let price = basePrices[calcState.period] || 15000;
-
-    // Time discount
-    if (calcState.time === 'day') {
-      price = Math.round(price * 0.85); // 15% discount
-    } else if (calcState.time === 'student') {
-      price = Math.round(price * 0.80); // 20% discount
-    }
-
-    // Both branches multi-pass
-    if (calcState.branch === 'both') {
-      price = Math.round(price * 1.15); // +15% for all-access
-    }
-
-    // Round to 500
+    if (calcState.time === 'day') price = Math.round(price * 0.85);
+    if (calcState.time === 'student') price = Math.round(price * 0.80);
+    if (calcState.branch === 'both') price = Math.round(price * 1.15);
     price = Math.round(price / 500) * 500;
 
-    // Standard baseline for comparison
-    const monthlyBase = calcState.branch === 'both' ? 17500 : 15000;
-    const monthlyEquivalent = monthlyBase * calcState.period;
-    const saving = monthlyEquivalent - price;
+    const monthlyRef = (calcState.branch === 'both' ? 17500 : 15000) * calcState.period;
+    const saving = monthlyRef - price;
+    const months = calcState.period >= 6 ? 12 : 3;
+    const perMonth = Math.round(price / months);
 
-    const priceDisplay = document.getElementById('calcPriceDisplay');
-    const savingDisplay = document.getElementById('calcSavingDisplay');
-    const kaspiDisplay = document.getElementById('calcKaspiDisplay');
+    const priceEl = document.getElementById('calcPrice');
+    const kaspiEl = document.getElementById('calcKaspi');
+    const savingEl = document.getElementById('calcSaving');
 
-    if (priceDisplay) {
-      priceDisplay.textContent = price.toLocaleString('ru-RU') + ' ₸';
+    if (priceEl) {
+      priceEl.innerHTML = `${price.toLocaleString('ru-RU')} <span class="tenge">₸</span>`;
     }
-
-    if (kaspiDisplay) {
-      const kaspiMonths = calcState.period >= 6 ? 12 : 3;
-      const monthlyKaspi = Math.round(price / kaspiMonths);
-      kaspiDisplay.innerHTML = `Доступна рассрочка <strong>Kaspi 0-0-${kaspiMonths}</strong>: <strong>${monthlyKaspi.toLocaleString('ru-RU')} ₸ / мес</strong> без переплат`;
+    if (kaspiEl) {
+      kaspiEl.innerHTML = `Рассрочка <strong>Kaspi 0-0-${months}</strong>: ${perMonth.toLocaleString('ru-RU')} <span class="tenge">₸</span> / мес без переплат`;
     }
-
-    if (savingDisplay) {
-      savingDisplay.style.display = 'block';
-      if (saving > 0) {
-        savingDisplay.textContent = `Ваша выгода: ${saving.toLocaleString('ru-RU')} ₸ по сравнению с помесячной оплатой!`;
-      } else {
-        savingDisplay.textContent = `Включено: безлимит в зал, финская сауна и вводный инструктаж тренера`;
-      }
+    if (savingEl) {
+      savingEl.textContent = saving > 0
+        ? `Экономия ${saving.toLocaleString('ru-RU')} ₸ относительно помесячной оплаты`
+        : 'Включено: безлимит в зал, финская сауна и вводный инструктаж';
     }
   }
 
-  // Calc Chips Click
-  document.querySelectorAll('.calc-chip').forEach(chip => {
-    chip.addEventListener('click', () => {
-      const type = chip.getAttribute('data-type');
-      const val = chip.getAttribute('data-val');
-
-      // Update active state in siblings
-      chip.parentElement.querySelectorAll('.calc-chip').forEach(c => c.classList.remove('active'));
-      chip.classList.add('active');
-
-      if (type === 'period') {
-        calcState[type] = parseInt(val, 10);
-      } else {
-        calcState[type] = val;
-      }
-
-      updateCalculator();
-    });
-  });
-
-  // Calc WhatsApp Booking Button
-  const calcOrderBtn = document.getElementById('calcOrderBtn');
-  if (calcOrderBtn) {
-    calcOrderBtn.addEventListener('click', () => {
-      const branchName = calcState.branch === 'kurmangazy' 
-        ? 'ул. Курмангазы' 
-        : (calcState.branch === 'both' ? 'Оба филиала (Мультикарта)' : 'мкр. Северо-Восток');
-      
-      const timeName = calcState.time === 'day' 
-        ? 'Дневной (до 17:00)' 
-        : (calcState.time === 'student' ? 'Студенческий' : 'Полный день');
-
-      const targetPhone = calcState.branch === 'kurmangazy' ? '77089301878' : '77078545495';
-      const curPrice = document.getElementById('calcPriceDisplay').textContent;
-
-      const text = `Здравствуйте! Рассчитал абонемент на сайте Sparta Fitness:\n📍 Филиал: ${branchName}\n⏱ Время: ${timeName}\n📅 Срок: ${calcState.period} мес.\n💰 Стоимость: ${curPrice}\nХочу забронировать карту по этой спеццене!`;
-      window.open(`https://wa.me/${targetPhone}?text=${encodeURIComponent(text)}`, '_blank');
-    });
-  }
-
-  updateCalculator();
-
-  // --- 9. Interactive Fitness Diagnostics & КБЖУ Calculator (#diagnostics) ---
-  const diagState = {
-    gender: 'female',
-    goal: 'loss',
-    age: 27,
-    height: 166,
-    weight: 64
-  };
-
-  function updateDiagnostics() {
-    const ageInput = document.getElementById('diagAge');
-    const heightInput = document.getElementById('diagHeight');
-    const weightInput = document.getElementById('diagWeight');
-
-    if (!ageInput || !heightInput || !weightInput) return;
-
-    const age = Math.max(14, Math.min(80, parseInt(ageInput.value, 10) || 27));
-    const height = Math.max(130, Math.min(220, parseInt(heightInput.value, 10) || 166));
-    const weight = Math.max(35, Math.min(180, parseInt(weightInput.value, 10) || 64));
-
-    diagState.age = age;
-    diagState.height = height;
-    diagState.weight = weight;
-
-    // Mifflin-St Jeor BMR
-    let bmr = (10 * weight) + (6.25 * height) - (5 * age);
-    bmr += (diagState.gender === 'male') ? 5 : -161;
-
-    // Moderate 3-4 workouts/week multiplier (1.48)
-    let tdee = bmr * 1.48;
-    let targetKcal = tdee;
-
-    if (diagState.goal === 'loss') {
-      targetKcal = tdee * 0.82; // 18% deficit
-    } else if (diagState.goal === 'gain') {
-      targetKcal = tdee * 1.15; // 15% surplus
-    }
-
-    targetKcal = Math.round(targetKcal / 10) * 10;
-
-    // Macros in grams
-    const proteinGrams = Math.round(weight * (diagState.goal === 'gain' ? 2.0 : 1.8));
-    const fatGrams = Math.round(weight * 0.95);
-    const remainingKcal = Math.max(200, targetKcal - (proteinGrams * 4) - (fatGrams * 9));
-    const carbGrams = Math.round(remainingKcal / 4);
-
-    // BMI
-    const heightM = height / 100;
-    const bmi = (weight / (heightM * heightM)).toFixed(1);
-
-    const kcalEl = document.getElementById('diagKcal');
-    const protEl = document.getElementById('diagProt');
-    const fatEl = document.getElementById('diagFat');
-    const carbEl = document.getElementById('diagCarb');
-    const bmiEl = document.getElementById('diagBmi');
-    const recTitleEl = document.getElementById('diagRecTitle');
-    const recDescEl = document.getElementById('diagRecDesc');
-
-    if (kcalEl) kcalEl.innerHTML = `${targetKcal.toLocaleString('ru-RU')} <span>ккал/день</span>`;
-    if (protEl) protEl.textContent = `${proteinGrams} г`;
-    if (fatEl) fatEl.textContent = `${fatGrams} г`;
-    if (carbEl) carbEl.textContent = `${carbGrams} г`;
-    if (bmiEl) bmiEl.textContent = `Ваш ИМТ: ${bmi} • Зал + Сауна 3–4 раза в неделю`;
-
-    if (recTitleEl && recDescEl) {
-      if (diagState.goal === 'loss') {
-        recTitleEl.textContent = diagState.gender === 'female'
-          ? 'Проект «Перезагрузка» + Женский зал и Hot Iron'
-          : 'Силовой функционал + Кардио-линия и Сауна';
-        recDescEl.textContent = 'Оптимальное сочетание жиросжигающего тренинга, контроля КБЖУ с наставником и лимфодренажного восстановления в финской сауне.';
-      } else if (diagState.goal === 'gain') {
-        recTitleEl.textContent = 'Персональный PRO (12 занятий) + Зона свободных весов';
-        recDescEl.textContent = 'Силовой прогрессивный сплит со свободными весами и базовыми упражнениями под контролем тренера + белковый коктейль в фитнес-баре.';
-      } else {
-        recTitleEl.textContent = diagState.gender === 'female'
-          ? 'Тренажерный зал + Fly Yoga (Аэройога в гамаках)'
-          : 'Безлимитный абонемент + Силовой рельеф';
-        recDescEl.textContent = 'Идеальный баланс проработки рельефа мышц, укрепления кора, здоровой осанки и гибкости.';
-      }
-    }
-  }
-
-  document.querySelectorAll('.diag-chip').forEach(btn => {
+  document.querySelectorAll('[data-calc]').forEach(btn => {
     btn.addEventListener('click', () => {
-      const group = btn.getAttribute('data-diag-group');
-      const val = btn.getAttribute('data-diag-val');
-      btn.parentElement.querySelectorAll('.diag-chip').forEach(b => b.classList.remove('active'));
+      const key = btn.getAttribute('data-calc');
+      const val = btn.getAttribute('data-val');
+      btn.parentElement.querySelectorAll('[data-calc]').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
-      diagState[group] = val;
-      updateDiagnostics();
+      calcState[key] = key === 'period' ? parseInt(val, 10) : val;
+      updateCalc();
     });
   });
 
-  ['diagAge', 'diagHeight', 'diagWeight'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.addEventListener('input', updateDiagnostics);
-  });
-
-  const diagWhatsappBtn = document.getElementById('diagWhatsappBtn');
-  if (diagWhatsappBtn) {
-    diagWhatsappBtn.addEventListener('click', () => {
-      const kcal = document.getElementById('diagKcal')?.textContent.trim() || '';
-      const prot = document.getElementById('diagProt')?.textContent.trim() || '';
-      const fat = document.getElementById('diagFat')?.textContent.trim() || '';
-      const carb = document.getElementById('diagCarb')?.textContent.trim() || '';
-      const rec = document.getElementById('diagRecTitle')?.textContent.trim() || '';
-      const goalMap = { loss: 'Сжигание жира', tone: 'Рельеф и тонус', gain: 'Набор массы' };
-
-      const msg = `Здравствуйте! Прошел фитнес-диагностику на сайте Sparta Fitness:\n🎯 Цель: ${goalMap[diagState.goal]}\n📊 Мои параметры: ${diagState.height} см / ${diagState.weight} кг (${diagState.age} лет)\n🔥 Расчетная норма: ${kcal} (Б: ${prot}, Ж: ${fat}, У: ${carb})\n💪 Рекомендация: ${rec}\nХочу записаться на пробную тренировку и получить консультацию тренера!`;
-      window.open(`https://wa.me/77078545495?text=${encodeURIComponent(msg)}`, '_blank');
+  const calcWaBtn = document.getElementById('calcWaBtn');
+  if (calcWaBtn) {
+    calcWaBtn.addEventListener('click', () => {
+      const branchLabel = calcState.branch === 'kurmangazy'
+        ? 'ул. Курмангазы, 112/1'
+        : (calcState.branch === 'both' ? 'Оба филиала (Мультикарта)' : 'мкр. Северо-Восток 2, 47/3');
+      const timeLabel = calcState.time === 'day'
+        ? 'Дневной до 17:00'
+        : (calcState.time === 'student' ? 'Студенческий' : 'Полный день');
+      const curPrice = document.getElementById('calcPrice')?.textContent.trim() || '';
+      const targetPhone = calcState.branch === 'kurmangazy' ? '77089301878' : '77078545495';
+      const msg = `Здравствуйте! Рассчитал абонемент на сайте Sparta Fitness:\nФилиал: ${branchLabel}\nТариф: ${timeLabel}\nСрок: ${calcState.period} мес.\nИтого: ${curPrice}\nХочу оформить карту!`;
+      window.open(`https://wa.me/${targetPhone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
     });
   }
 
-  updateDiagnostics();
+  updateCalc();
 
-  // --- 10. Schedule Dynamic Engine (All 7 Days + Auto-Select Today) ---
+  /* ------------------------------------------------------------------------
+     9. Interactive 7-Day Group Schedule (Auto-Selects Today)
+     ------------------------------------------------------------------------ */
   const scheduleData = {
     mon: [
       { time: '08:30', name: 'Fly Yoga (Аэройога в гамаках)', trainer: 'Алина С.', hall: 'Студия йоги', branch: 'sev-vostok' },
-      { time: '10:00', name: 'Силовой функциональный тренинг', trainer: 'Арман Б.', hall: 'Тренажерный зал', branch: 'kurmangazy' },
-      { time: '14:00', name: 'Отдельный женский фитнес (Glute & Core)', trainer: 'Динара К.', hall: 'Женский зал', branch: 'sev-vostok' },
-      { time: '18:30', name: 'Hot Iron — Интенсивное жиросжигание', trainer: 'Сергей Т.', hall: 'Зал групповых программ', branch: 'kurmangazy' },
+      { time: '10:00', name: 'Силовой функциональный тренинг', trainer: 'Кайрат И.', hall: 'Тренажёрный зал', branch: 'kurmangazy' },
+      { time: '14:00', name: 'Женский фитнес (Glute & Core)', trainer: 'Динара К.', hall: 'Женский зал', branch: 'sev-vostok' },
+      { time: '18:30', name: 'Hot Iron — Интенсивное жиросжигание', trainer: 'Сергей Т.', hall: 'Зал групповых', branch: 'kurmangazy' },
       { time: '19:30', name: 'Зумба Dance Fitness', trainer: 'Мадина Р.', hall: 'Зал №1', branch: 'sev-vostok' },
       { time: '20:30', name: 'Стретчинг & Здоровая спина', trainer: 'Алина С.', hall: 'Студия йоги', branch: 'sev-vostok' }
     ],
     tue: [
-      { time: '09:00', name: 'Здоровая спина & Пилатес', trainer: 'Екатерина В.', hall: 'Студия йоги', branch: 'sev-vostok' },
+      { time: '09:00', name: 'Здоровая спина & Пилатес', trainer: 'Алина С.', hall: 'Студия йоги', branch: 'sev-vostok' },
       { time: '11:00', name: 'Тяжелоатлетический практикум', trainer: 'Кайрат И.', hall: 'Силовая зона', branch: 'kurmangazy' },
-      { time: '16:00', name: 'Фитнес для подростков и юниоров', trainer: 'Арман Б.', hall: 'Основной зал', branch: 'kurmangazy' },
       { time: '18:30', name: 'Аэройога (Декомпрессия и гибкость)', trainer: 'Алина С.', hall: 'Студия йоги', branch: 'sev-vostok' },
       { time: '19:30', name: 'Pump & Sculpt (Рельеф тела)', trainer: 'Сергей Т.', hall: 'Зал №2', branch: 'kurmangazy' }
     ],
     wed: [
       { time: '08:30', name: 'Fly Yoga (Утренний стретчинг)', trainer: 'Алина С.', hall: 'Студия йоги', branch: 'sev-vostok' },
-      { time: '10:30', name: 'Круговая кардио-тренировка «Перезагрузка»', trainer: 'Динара К.', hall: 'Женский зал', branch: 'sev-vostok' },
+      { time: '10:30', name: 'Круговая тренировка «Перезагрузка»', trainer: 'Динара К.', hall: 'Женский зал', branch: 'sev-vostok' },
       { time: '18:00', name: 'Пауэрлифтинг & Базовые движения', trainer: 'Кайрат И.', hall: 'Помост', branch: 'kurmangazy' },
-      { time: '19:15', name: 'Hot Iron 2 (Силовая выносливость)', trainer: 'Сергей Т.', hall: 'Зал групповых программ', branch: 'kurmangazy' },
-      { time: '20:15', name: 'Релакс-стретчинг + Финская сауна', trainer: 'Екатерина В.', hall: 'Студия йоги', branch: 'sev-vostok' }
+      { time: '19:15', name: 'Hot Iron 2 (Силовая выносливость)', trainer: 'Сергей Т.', hall: 'Зал групповых', branch: 'kurmangazy' },
+      { time: '20:15', name: 'Релакс-стретчинг + Финская сауна', trainer: 'Алина С.', hall: 'Студия йоги', branch: 'sev-vostok' }
     ],
     thu: [
-      { time: '09:30', name: 'Мягкий пилатес & МФР', trainer: 'Екатерина В.', hall: 'Студия йоги', branch: 'sev-vostok' },
-      { time: '12:00', name: 'Силовой сплит с наставником', trainer: 'Арман Б.', hall: 'Тренажерный зал', branch: 'kurmangazy' },
-      { time: '18:30', name: 'Аэройога в шелковых гамаках', trainer: 'Алина С.', hall: 'Студия йоги', branch: 'sev-vostok' },
+      { time: '09:30', name: 'Мягкий пилатес & МФР', trainer: 'Алина С.', hall: 'Студия йоги', branch: 'sev-vostok' },
+      { time: '18:30', name: 'Аэройога в шёлковых гамаках', trainer: 'Алина С.', hall: 'Студия йоги', branch: 'sev-vostok' },
       { time: '19:30', name: 'Зумба Вечеринка', trainer: 'Мадина Р.', hall: 'Зал №1', branch: 'sev-vostok' },
       { time: '20:30', name: 'Body Sculpt & Ягодичный акцент', trainer: 'Динара К.', hall: 'Женский зал', branch: 'sev-vostok' }
     ],
     fri: [
       { time: '08:30', name: 'Fly Yoga Растяжка', trainer: 'Алина С.', hall: 'Студия йоги', branch: 'sev-vostok' },
-      { time: '11:00', name: 'Кардио-выносливость & Core', trainer: 'Арман Б.', hall: 'Кардио зона', branch: 'kurmangazy' },
       { time: '18:00', name: 'Силовой функционал Sparta', trainer: 'Кайрат И.', hall: 'Силовая зона', branch: 'kurmangazy' },
-      { time: '19:00', name: 'Hot Iron & Пресс', trainer: 'Сергей Т.', hall: 'Зал групповых программ', branch: 'kurmangazy' },
-      { time: '20:00', name: 'Продольный и поперечный шпагат', trainer: 'Екатерина В.', hall: 'Студия йоги', branch: 'sev-vostok' }
+      { time: '19:00', name: 'Hot Iron & Пресс', trainer: 'Сергей Т.', hall: 'Зал групповых', branch: 'kurmangazy' },
+      { time: '20:00', name: 'Продольный и поперечный шпагат', trainer: 'Алина С.', hall: 'Студия йоги', branch: 'sev-vostok' }
     ],
     sat: [
       { time: '10:00', name: 'Субботняя интенсивная зумба', trainer: 'Мадина Р.', hall: 'Зал №1', branch: 'sev-vostok' },
       { time: '11:30', name: 'Аэройога выходного дня', trainer: 'Алина С.', hall: 'Студия йоги', branch: 'sev-vostok' },
-      { time: '13:00', name: 'Открытый тренинг и жим лежа', trainer: 'Кайрат И.', hall: 'Силовая зона', branch: 'kurmangazy' },
+      { time: '13:00', name: 'Открытый тренинг и жим лёжа', trainer: 'Кайрат И.', hall: 'Силовая зона', branch: 'kurmangazy' },
       { time: '15:00', name: 'Женский фитнес-интенсив «Перезагрузка»', trainer: 'Динара К.', hall: 'Женский зал', branch: 'sev-vostok' }
     ],
     sun: [
-      { time: '10:30', name: 'Воскресный МФР & Глубокая растяжка', trainer: 'Екатерина В.', hall: 'Студия йоги', branch: 'sev-vostok' },
-      { time: '12:00', name: 'Функциональный Full-Body + Сауна', trainer: 'Арман Б.', hall: 'Тренажерный зал', branch: 'kurmangazy' },
-      { time: '14:00', name: 'Восстановительная Fly Yoga + Релакс', trainer: 'Алина С.', hall: 'Студия йоги', branch: 'sev-vostok' }
+      { time: '10:30', name: 'Воскресный МФР & Глубокая растяжка', trainer: 'Алина С.', hall: 'Студия йоги', branch: 'sev-vostok' },
+      { time: '12:00', name: 'Функциональный Full-Body + Сауна', trainer: 'Сергей Т.', hall: 'Тренажёрный зал', branch: 'kurmangazy' },
+      { time: '14:00', name: 'Восстановительная Fly Yoga', trainer: 'Алина С.', hall: 'Студия йоги', branch: 'sev-vostok' }
     ]
   };
 
   const dayKeyMap = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
   const todayKey = dayKeyMap[new Date().getDay()] || 'mon';
   let currentDay = todayKey;
-  let currentBranchFilter = 'all';
+  let currentBranch = 'all';
+
+  const schedBoard = document.getElementById('schedBoard');
+  const dayBtns = document.querySelectorAll('#dayTabs .day-tab');
+  const schedSelect = document.getElementById('schedBranchSelect');
 
   function renderSchedule() {
-    const tableBody = document.getElementById('scheduleTableBody');
-    if (!tableBody) return;
+    if (!schedBoard) return;
+    const rows = (scheduleData[currentDay] || []).filter(item =>
+      currentBranch === 'all' || item.branch === currentBranch
+    );
 
-    const items = scheduleData[currentDay] || [];
-    const filtered = items.filter(item => {
-      if (currentBranchFilter === 'all') return true;
-      return item.branch === currentBranchFilter;
-    });
-
-    if (filtered.length === 0) {
-      tableBody.innerHTML = `
-        <div style="padding: 2.5rem; text-align: center; color: var(--text-muted);">
-          В этот день в выбранном филиале нет групповых программ. Тренажерный зал и сауна работают по расписанию.
-        </div>
-      `;
+    if (!rows.length) {
+      schedBoard.innerHTML = `<div class="sched-empty">В этот день в выбранном филиале нет групповых занятий — тренажёрный зал и финская сауна работают по обычному графику.</div>`;
       return;
     }
 
-    tableBody.innerHTML = filtered.map(item => {
-      const branchLabel = item.branch === 'kurmangazy' ? 'Курмангазы' : 'Северо-Восток';
+    schedBoard.innerHTML = rows.map(item => {
+      const branchName = item.branch === 'kurmangazy' ? 'Курмангазы' : 'Северо-Восток';
+      const safeTitle = `${item.name} (${item.time})`.replace(/"/g, '&quot;');
       return `
-        <div class="schedule-row">
+        <div class="sched-row">
           <span class="sched-time">${item.time}</span>
-          <span class="sched-name">${item.name}</span>
-          <span class="sched-trainer">${item.trainer}</span>
-          <span class="sched-hall">${item.hall} (${branchLabel})</span>
-          <button class="btn btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.8rem;" onclick="openLeadModal('${item.name} (${item.time})', '${branchLabel}')">
-            Записаться
-          </button>
+          <span class="sched-class">${item.name}</span>
+          <span class="sched-coach">${item.trainer}</span>
+          <span class="sched-loc">${item.hall} · <strong>${branchName}</strong></span>
+          <button type="button" class="sched-book-btn" data-open-modal="${safeTitle}" data-branch="${branchName}">Записаться</button>
         </div>
       `;
     }).join('');
   }
 
-  // Highlight today's tab and wire up clicks
-  const dayBtns = document.querySelectorAll('.day-btn');
   dayBtns.forEach(btn => {
-    const btnDay = btn.getAttribute('data-day');
-    if (btnDay === todayKey) {
-      dayBtns.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      if (!btn.querySelector('.day-today-badge')) {
-        btn.insertAdjacentHTML('beforeend', '<span class="day-today-badge" title="Сегодня"></span>');
-      }
+    const day = btn.getAttribute('data-day');
+    if (day === todayKey) {
+      btn.classList.add('active', 'is-today');
     }
     btn.addEventListener('click', () => {
       dayBtns.forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
-      currentDay = btnDay;
+      currentDay = day;
       renderSchedule();
     });
   });
 
-  // Branch select change
-  const schedBranchSelect = document.getElementById('schedBranchSelect');
-  if (schedBranchSelect) {
-    schedBranchSelect.addEventListener('change', (e) => {
-      currentBranchFilter = e.target.value;
+  if (schedSelect) {
+    schedSelect.addEventListener('change', (e) => {
+      currentBranch = e.target.value;
       renderSchedule();
     });
   }
 
   renderSchedule();
 
-  // --- 11. FAQ Accordion ---
+  /* ------------------------------------------------------------------------
+     10. Gallery Lightbox
+     ------------------------------------------------------------------------ */
+  const lightbox = document.getElementById('lightbox');
+  const lightboxImg = document.getElementById('lightboxImg');
+  const lightboxCaption = document.getElementById('lightboxCaption');
+
+  function closeLightbox() {
+    if (!lightbox) return;
+    lightbox.classList.remove('open');
+    lightbox.setAttribute('aria-hidden', 'true');
+    setScrollLock(false);
+  }
+
+  document.querySelectorAll('[data-lightbox]').forEach(fig => {
+    fig.addEventListener('click', () => {
+      if (!lightbox || !lightboxImg) return;
+      lightboxImg.src = fig.getAttribute('data-lightbox') || '';
+      lightboxImg.alt = fig.getAttribute('data-caption') || '';
+      if (lightboxCaption) lightboxCaption.textContent = fig.getAttribute('data-caption') || '';
+      lightbox.classList.add('open');
+      lightbox.setAttribute('aria-hidden', 'false');
+      setScrollLock(true);
+    });
+  });
+
+  document.querySelectorAll('[data-close-lightbox]').forEach(el => {
+    el.addEventListener('click', closeLightbox);
+  });
+
+  /* ------------------------------------------------------------------------
+     11. FAQ Accordion
+     ------------------------------------------------------------------------ */
   const faqItems = document.querySelectorAll('.faq-item');
   faqItems.forEach(item => {
-    const questionBtn = item.querySelector('.faq-question');
-    if (questionBtn) {
-      questionBtn.addEventListener('click', () => {
-        const isActive = item.classList.contains('active');
-        faqItems.forEach(i => i.classList.remove('active'));
-        if (!isActive) {
-          item.classList.add('active');
-        }
+    const btn = item.querySelector('.faq-q');
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+      const willOpen = !item.classList.contains('active');
+      faqItems.forEach(i => {
+        i.classList.remove('active');
+        const q = i.querySelector('.faq-q');
+        if (q) q.setAttribute('aria-expanded', 'false');
       });
-    }
-  });
-
-  // --- 12. Hero Video Button Interaction ---
-  const heroVideoBtn = document.getElementById('heroVideoBtn');
-  if (heroVideoBtn) {
-    heroVideoBtn.addEventListener('click', () => {
-      const videoSection = document.getElementById('videoSection');
-      if (videoSection) {
-        videoSection.scrollIntoView({ behavior: 'smooth' });
-        const bigPlay = document.getElementById('bigVideoBtn');
-        if (bigPlay) {
-          bigPlay.style.transform = 'scale(1.2)';
-          bigPlay.style.boxShadow = '0 0 40px rgba(217, 4, 41, 0.9)';
-          setTimeout(() => {
-            bigPlay.style.transform = '';
-            bigPlay.style.boxShadow = '';
-          }, 1000);
-        }
-      } else {
-        window.open('https://www.instagram.com/reel/C0Z18HCrff0/', '_blank');
+      if (willOpen) {
+        item.classList.add('active');
+        btn.setAttribute('aria-expanded', 'true');
       }
     });
+  });
+
+  /* ------------------------------------------------------------------------
+     12. Subtle Floating WhatsApp Bubble Hint + Global Escape
+     ------------------------------------------------------------------------ */
+  const waFloat = document.getElementById('waFloat');
+  if (waFloat) {
+    setTimeout(() => {
+      waFloat.classList.add('show-bubble');
+      setTimeout(() => waFloat.classList.remove('show-bubble'), 4500);
+    }, 3500);
   }
 
-  // --- 13. Interactive 3D Isometric Studio Layout (#studio-layout) ---
-  const isoZonesData = {
-    strength: {
-      badge: 'Зона 01 • Силовой тренинг',
-      title: 'Силовой зал и свободные веса',
-      img: 'assets/images/sparta_hero_luxury.jpg',
-      desc: 'Более 80 биомеханических тренажеров и блочных рам, гантельный ряд до 60 кг, 4 олимпийских помоста и соревновательные грифы. Просторные проходы и мощная система климат-контроля.',
-      tags: ['80+ тренажеров', 'Гантели до 60 кг', '4 силовые рамы', 'Без очередей'],
-      ctaLabel: 'Записаться в силовой зал →',
-      plan: 'Пробная тренировка (Силовой зал)'
-    },
-    womens: {
-      badge: 'Зона 02 • Только для девушек',
-      title: 'Отдельный женский фитнес-зал',
-      img: 'assets/images/sparta_womens_gym_pro.jpg',
-      desc: 'Приватное тренировочное пространство исключительно для девушек. Специализированные тренажеры для акцента на ягодицы, бедра и пресс, панорамные зеркала и комфортная атмосфера без посторонних взглядов.',
-      tags: ['100% Приватность', 'Glute & Core акцент', 'Женские наставники', 'Перезагрузка'],
-      ctaLabel: 'Записаться в женский зал →',
-      plan: 'Пробная тренировка (Женский зал)'
-    },
-    yoga: {
-      badge: 'Зона 03 • Гибкость и осанка',
-      title: 'Студия Fly Yoga & Стретчинга',
-      img: 'assets/images/sparta_fly_yoga_pro.jpg',
-      desc: 'Просторный светлый зал с профессиональными шелковыми гамаками для аэройоги (выдерживают до 300 кг), оборудованием для пилатеса, МФР и глубокой разгрузки позвоночника.',
-      tags: ['Шелковые гамаки', 'Декомпрессия спины', 'МФР и Пилатес', 'Малые группы'],
-      ctaLabel: 'Записаться на Fly Yoga →',
-      plan: 'Пробная тренировка (Fly Yoga)'
-    },
-    cardio: {
-      badge: 'Зона 04 • Выносливость и жиросжигание',
-      title: 'Панорамная Кардио-линия',
-      img: 'assets/images/stock_program_gym.jpg',
-      desc: 'Профессиональные беговые дорожки с амортизацией суставов, эллиптические кросс-тренажеры, спин-байки и гребные концепты с датчиками пульса и кардио-мониторингом.',
-      tags: ['Защита суставов', 'Пульсометры', 'Беговые дорожки', 'Эллипсы & Байки'],
-      ctaLabel: 'Записаться на кардио-тренировку →',
-      plan: 'Пробная тренировка (Кардио + Зал)'
-    },
-    sauna: {
-      badge: 'Зона 05 • Релакс в каждом абонементе',
-      title: 'Финская сауна & SPA-раздевалки',
-      img: 'assets/images/sauna_test1.jpg',
-      desc: 'Натуральная кедровая парная прямо внутри мужской и женской раздевалок. Снимает мышечный спазм после нагрузки, выводит лишнюю жидкость и ускоряет восстановление. Включена во все карты без доплат.',
-      tags: ['Кедровая парная', 'Включено в абонемент', 'Душевые кабины', 'Сейфовые шкафчики'],
-      ctaLabel: 'Оформить абонемент с сауной →',
-      plan: 'Абонемент (Зал + Сауна)'
-    },
-    bar: {
-      badge: 'Зона 06 • Энергия и восстановление',
-      title: 'Фитнес-бар & Lounge зона',
-      img: 'assets/images/sparta_bar_lounge.jpg',
-      desc: 'Уютная лаунж-зона на ресепшене клуба: свежесбитые протеиновые коктейли на молоке или воде, BCAA, предтренировочные комплексы, L-карнитин, зерновой кофе и полезные протеиновые батончики.',
-      tags: ['Whey Isolate', 'BCAA & L-Карнитин', 'Зерновой кофе', 'Зона отдыха'],
-      ctaLabel: 'Записаться на гостевой визит →',
-      plan: 'Гостевой визит в клуб'
-    }
-  };
-
-  let currentIsoBranch = 'sev-vostok';
-  let currentIsoZone = 'strength';
-
-  const isoZoneGroups = document.querySelectorAll('.iso-zone[data-zone]');
-  const isoZoneBtns = document.querySelectorAll('.hj-zone-btn[data-zone-btn]');
-  const isoBranchBtns = document.querySelectorAll('.hj-iso-branch-btn[data-iso-branch]');
-
-  function renderIsoZone(zoneKey) {
-    const data = isoZonesData[zoneKey];
-    if (!data) return;
-    currentIsoZone = zoneKey;
-
-    // Update SVG active group
-    isoZoneGroups.forEach(g => {
-      g.classList.toggle('active', g.getAttribute('data-zone') === zoneKey);
-    });
-
-    // Update bottom pills
-    isoZoneBtns.forEach(btn => {
-      const isMatch = btn.getAttribute('data-zone-btn') === zoneKey;
-      btn.classList.toggle('active', isMatch);
-    });
-
-    // Update preview card
-    const imgEl = document.getElementById('zonePreviewImg');
-    const badgeEl = document.getElementById('zonePreviewBadge');
-    const titleEl = document.getElementById('zonePreviewTitle');
-    const descEl = document.getElementById('zonePreviewDesc');
-    const tagsEl = document.getElementById('zonePreviewTags');
-    const ctaEl = document.getElementById('zonePreviewCta');
-
-    const branchSuffix = currentIsoBranch === 'kurmangazy' ? 'Курмангазы' : 'Северо-Восток';
-
-    if (imgEl) {
-      imgEl.style.opacity = '0.4';
-      setTimeout(() => {
-        imgEl.src = data.img;
-        imgEl.alt = data.title;
-        imgEl.style.opacity = '1';
-      }, 120);
-    }
-    if (badgeEl) badgeEl.textContent = `${data.badge} (${branchSuffix})`;
-    if (titleEl) titleEl.textContent = data.title;
-    if (descEl) descEl.textContent = data.desc;
-    if (tagsEl) {
-      tagsEl.innerHTML = data.tags.map(t => `<span class="hj-zone-tag">${t}</span>`).join('');
-    }
-    if (ctaEl) {
-      ctaEl.textContent = data.ctaLabel;
-      ctaEl.setAttribute('data-plan', data.plan);
-      ctaEl.setAttribute('data-branch', branchSuffix);
-    }
-  }
-
-  isoZoneGroups.forEach(g => {
-    g.addEventListener('click', () => {
-      renderIsoZone(g.getAttribute('data-zone'));
-    });
-    g.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        renderIsoZone(g.getAttribute('data-zone'));
-      }
-    });
-  });
-
-  isoZoneBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      renderIsoZone(btn.getAttribute('data-zone-btn'));
-    });
-  });
-
-  isoBranchBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      isoBranchBtns.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      currentIsoBranch = btn.getAttribute('data-iso-branch') || 'sev-vostok';
-      const footerLabel = document.getElementById('isoFooterBranchLabel');
-      if (footerLabel) {
-        footerLabel.textContent = currentIsoBranch === 'kurmangazy'
-          ? '📍 Выбран: ул. Курмангазы, 150 (Центр)'
-          : '📍 Выбран: мкр. Северо-Восток, 29/1';
-      }
-      renderIsoZone(currentIsoZone);
-    });
-  });
-
-  // Escape Key to close modals and mobile menu
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      if (leadModal) leadModal.classList.remove('active');
-      if (lightboxModal) lightboxModal.classList.remove('active');
-      closeMobileMenu();
+      closeLeadModal();
+      closeLightbox();
+      setMenuOpen(false);
     }
   });
-
 });
