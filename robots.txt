@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+
+# Yandex & Google Sitemap
+Sitemap: https://rustamvalitov1590-pixel.github.io/sparta_fitness/sitemap.xml
+Host: https://rustamvalitov1590-pixel.github.io
